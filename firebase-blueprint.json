@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and role information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "accountant", "client"] },
+        "nif": { "type": "string", "description": "BI/NIF number" },
+        "company": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "position": { "type": "string", "description": "Job title/position" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "nif", "company", "phone"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Business or individual client information.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "taxId": { "type": "string" },
+        "address": { "type": "string" },
+        "contactEmail": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "taxId"]
+    },
+    "Document": {
+      "title": "Document",
+      "description": "Uploaded accounting documents like invoices or receipts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "type": { "type": "string", "enum": ["invoice", "receipt", "bank_statement", "payroll_sheet"] },
+        "url": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "processed", "rejected"] },
+        "uploadedAt": { "type": "string", "format": "date-time" },
+        "uploadedBy": { "type": "string" },
+        "period": { "type": "string", "description": "E.g., 2026-03" }
+      },
+      "required": ["id", "clientId", "type", "url", "status", "uploadedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial transaction record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "taxAmount": { "type": "number" }
+      },
+      "required": ["id", "clientId", "date", "description", "amount", "type"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Employee record for HR module.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "name": { "type": "string" },
+        "position": { "type": "string" },
+        "salary": { "type": "number" },
+        "hireDate": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
+      },
+      "required": ["id", "clientId", "name", "position", "salary", "hireDate"]
+    },
+    "Payroll": {
+      "title": "Payroll",
+      "description": "Monthly payroll record for an employee.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "month": { "type": "integer" },
+        "year": { "type": "integer" },
+        "baseSalary": { "type": "number" },
+        "taxes": { "type": "number" },
+        "netSalary": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "paid"] }
+      },
+      "required": ["id", "employeeId", "clientId", "month", "year", "baseSalary", "taxes", "netSalary"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Professional accounting or tax course.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "instructor": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "category": { "type": "string" }
+      },
+      "required": ["id", "title", "description", "price", "instructor"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "User enrollment in a course.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "enrolledAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "courseId", "status", "enrolledAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles." },
+    "/clients/{clientId}": { "schema": "Client", "description": "Client businesses." },
+    "/clients/{clientId}/documents/{docId}": { "schema": "Document", "description": "Accounting documents." },
+    "/clients/{clientId}/transactions/{txId}": { "schema": "Transaction", "description": "Financial transactions." },
+    "/clients/{clientId}/employees/{empId}": { "schema": "Employee", "description": "Employee records." },
+    "/clients/{clientId}/employees/{empId}/payroll/{payId}": { "schema": "Payroll", "description": "Payroll history." },
+    "/courses/{courseId}": { "schema": "Course", "description": "Course catalog." },
+    "/enrollments/{enrollmentId}": { "schema": "Enrollment", "description": "User course enrollments." }
+  }
+}

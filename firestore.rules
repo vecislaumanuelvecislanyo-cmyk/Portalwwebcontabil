@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // Fields: uid (string), email (string), displayName (string), photoURL (string), role (string), clientId (string)
+    //
+    // Collection: clients
+    // Fields: id (string), name (string), taxId (string), address (string), contactEmail (string), phone (string), createdAt (timestamp)
+    //
+    // Collection: clients/{clientId}/documents
+    // Fields: id (string), clientId (string), type (string), url (string), status (string), uploadedAt (timestamp), uploadedBy (string), period (string)
+    //
+    // Collection: clients/{clientId}/transactions
+    // Fields: id (string), clientId (string), date (timestamp), description (string), amount (number), category (string), type (string), taxAmount (number)
+    //
+    // Collection: courses
+    // Fields: id (string), title (string), description (string), price (number), instructor (string), thumbnailUrl (string), category (string)
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        getUserData().role == 'admin' || 
+        (request.auth.token.email == "Jbbaredes@gmail.com" && request.auth.token.email_verified == true) ||
+        (request.auth.token.email == "vecislaumanuelvecislanyo@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isAccountant() {
+      return isAuthenticated() && getUserData().role == 'accountant';
+    }
+
+    function canAccessClient(clientId) {
+      return isAdmin() || isAccountant() || (isAuthenticated() && getUserData().company == clientId);
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin() || isAccountant();
+      allow create: if isAuthenticated() && isOwner(userId);
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin();
+    }
+
+    match /clients/{clientId} {
+      allow read: if canAccessClient(clientId);
+      allow write: if isAdmin() || isAccountant();
+      
+      match /documents/{docId} {
+        allow read: if canAccessClient(clientId);
+        allow create: if isAuthenticated() && canAccessClient(clientId);
+        allow update, delete: if isAdmin() || isAccountant() || (isAuthenticated() && resource.data.uploadedBy == request.auth.uid);
+      }
+      
+      match /transactions/{txId} {
+        allow read: if canAccessClient(clientId);
+        allow write: if isAdmin() || isAccountant();
+      }
+
+      match /employees/{empId} {
+        allow read: if canAccessClient(clientId);
+        allow write: if isAdmin() || isAccountant();
+
+        match /payroll/{payId} {
+          allow read: if canAccessClient(clientId);
+          allow write: if isAdmin() || isAccountant();
+        }
+      }
+    }
+
+    match /courses/{courseId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+      allow update, delete: if isAdmin();
+    }
+  }
+}
